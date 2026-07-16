@@ -136,7 +136,7 @@ export default function Dashboard() {
             <div className="bg-current rounded-full w-full h-full opacity-40"></div>
             <div className="bg-current rounded-full w-full h-full"></div>
           </div>
-          <span className="logo-text text-lg font-bold tracking-tight text-white hidden sm:block">WeatherWise<span className="text-[#5B8DEF] font-normal">.ai</span></span>
+          <span className="logo-text text-lg font-bold tracking-tight text-white hidden sm:block">Weather<span className="text-[#5B8DEF] font-normal">.AI</span></span>
         </div>
 
         <div className="flex-1 max-w-md mx-4">
