@@ -29,6 +29,9 @@ if (!basePath) {
 
 export default defineConfig({
   base: basePath,
+  define: {
+    'import.meta.env.VITE_WEATHERAPI_KEY': JSON.stringify(process.env.WEATHERAPI_KEY ?? ''),
+  },
   plugins: [
     mockupPreviewPlugin(),
     react(),
