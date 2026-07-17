@@ -377,7 +377,6 @@ export default function Dashboard() {
           border-radius: 10px;
         }
       `}} />
-
       {/* ── Navbar ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass-panel rounded-none border-t-0 border-l-0 border-r-0 border-b border-white/5 bg-[#070B14]/60 h-16 flex items-center justify-between px-6 lg:px-10">
         <div className="flex items-center gap-3">
@@ -438,7 +437,6 @@ export default function Dashboard() {
           </button>
         </div>
       </nav>
-
       {/* ── Main ── */}
       <main className="pt-24 pb-12 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto flex flex-col gap-6">
 
@@ -526,7 +524,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="z-10 mt-auto">
-                      <div className="temp-text animate-pulse-glow text-white tracking-tighter">
+                      <div className="temp-text animate-pulse-glow tracking-tighter text-[#ffffff] opacity-[1] border-t-[color:var(--color-gray-500)] border-r-[color:var(--color-gray-500)] border-b-[color:var(--color-gray-500)] border-l-[color:var(--color-gray-500)] text-[100px] font-extralight">
                         {Math.round(cur?.temp_c ?? 0)}°
                       </div>
                       <div className="flex items-baseline gap-4 mt-2 flex-wrap">
