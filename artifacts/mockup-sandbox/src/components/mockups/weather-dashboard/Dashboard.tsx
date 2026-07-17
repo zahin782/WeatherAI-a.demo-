@@ -524,7 +524,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="z-10 mt-auto">
-                      <div className="temp-text animate-pulse-glow tracking-tighter text-[#ffffff] opacity-[1] border-t-[color:var(--color-gray-500)] border-r-[color:var(--color-gray-500)] border-b-[color:var(--color-gray-500)] border-l-[color:var(--color-gray-500)] text-[100px] font-extralight">
+                      <div className="temp-text animate-pulse-glow tracking-tighter text-[#ffffff] opacity-[1] border-t-[color:var(--color-gray-500)] border-r-[color:var(--color-gray-500)] border-b-[color:var(--color-gray-500)] border-l-[color:var(--color-gray-500)] font-extralight text-[100px]">
                         {Math.round(cur?.temp_c ?? 0)}°
                       </div>
                       <div className="flex items-baseline gap-4 mt-2 flex-wrap">
