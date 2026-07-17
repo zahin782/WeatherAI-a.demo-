@@ -151,6 +151,40 @@ const HERO_GRADIENT: Record<WeatherTheme, string> = {
   'default':     'linear-gradient(135deg, #0F2557 0%, #1A1040 50%, #0D0D1A 100%)',
 };
 
+// ── Light-mode colour maps ─────────────────────────────────────────────────────
+const PAGE_BG_LIGHT: Record<WeatherTheme, string> = {
+  'sunny':       '#fff6e0',
+  'clear-night': '#e8eef8',
+  'cloudy':      '#e8edf4',
+  'foggy':       '#e8f0ec',
+  'rain':        '#e0e8f5',
+  'thunder':     '#e4e4f0',
+  'snow':        '#e8edf8',
+  'default':     '#edf1f8',
+};
+
+const PAGE_GLOW_LIGHT: Record<WeatherTheme, string> = {
+  'sunny':       'radial-gradient(ellipse 80% 40% at 50% -5%, rgba(255,160,0,0.14) 0%, transparent 70%)',
+  'clear-night': 'radial-gradient(ellipse 60% 30% at 70% 10%, rgba(80,110,180,0.09) 0%, transparent 60%)',
+  'cloudy':      'radial-gradient(ellipse 70% 30% at 50% 0%,  rgba(80,100,140,0.08) 0%, transparent 60%)',
+  'foggy':       'radial-gradient(ellipse 70% 30% at 50% 20%, rgba(60,130,90,0.07)  0%, transparent 60%)',
+  'rain':        'radial-gradient(ellipse 60% 25% at 50% 0%,  rgba(40,80,180,0.10)  0%, transparent 60%)',
+  'thunder':     'radial-gradient(ellipse 60% 25% at 50% 0%,  rgba(60,40,120,0.09)  0%, transparent 60%)',
+  'snow':        'radial-gradient(ellipse 60% 25% at 50% 0%,  rgba(80,120,200,0.08) 0%, transparent 60%)',
+  'default':     'radial-gradient(ellipse 60% 30% at 50% 0%,  rgba(91,141,239,0.09) 0%, transparent 60%)',
+};
+
+const HERO_GRADIENT_LIGHT: Record<WeatherTheme, string> = {
+  'sunny':       'linear-gradient(135deg, #fff0bc 0%, #ffdda0 45%, #fff8e8 100%)',
+  'clear-night': 'linear-gradient(135deg, #ccd8ee 0%, #c4d0e8 50%, #ccd6ea 100%)',
+  'cloudy':      'linear-gradient(135deg, #d4dcea 0%, #c8d4e2 50%, #ccd8e8 100%)',
+  'foggy':       'linear-gradient(135deg, #d0e8de 0%, #c4e0d4 50%, #c8e4d8 100%)',
+  'rain':        'linear-gradient(135deg, #c4d4ee 0%, #bccce8 50%, #c0d0ec 100%)',
+  'thunder':     'linear-gradient(135deg, #c8c8d8 0%, #bcc0cc 50%, #c0c4d4 100%)',
+  'snow':        'linear-gradient(135deg, #ccd8f0 0%, #c4d4ec 50%, #c8d8f0 100%)',
+  'default':     'linear-gradient(135deg, #c8d4ee 0%, #bccce8 50%, #c0d0ec 100%)',
+};
+
 // ── Weather helpers ─────────────────────────────────────────────────────────────
 
 function getWeatherIcon(code: number, isDay: boolean) {
@@ -605,6 +639,66 @@ const CSS = `
 .stagger-2 { animation:fade-in-up 0.6s cubic-bezier(0.2,0.8,0.2,1) 0.10s forwards; opacity:0; }
 .stagger-3 { animation:fade-in-up 0.6s cubic-bezier(0.2,0.8,0.2,1) 0.15s forwards; opacity:0; }
 .stagger-4 { animation:fade-in-up 0.6s cubic-bezier(0.2,0.8,0.2,1) 0.20s forwards; opacity:0; }
+
+/* ── Light mode overrides ─────────────────────────────────────────────────── */
+.weather-dashboard.light-mode { color: #0d1a2d; }
+
+/* Flip all white text to near-black */
+.weather-dashboard.light-mode [class*="text-white"] { color: rgba(13,26,45,0.88) !important; }
+
+/* Restore specific coloured tokens that must stay */
+.weather-dashboard.light-mode .text-yellow-300   { color: #d97706 !important; }
+.weather-dashboard.light-mode .text-blue-200     { color: #4c6090 !important; }
+.weather-dashboard.light-mode [class*="text-emerald"]  { color: #16a34a !important; }
+.weather-dashboard.light-mode [class*="text-\\[\\#5B8DEF\\]"]   { color: #2a5cbf !important; }
+.weather-dashboard.light-mode [class*="text-\\[\\#A78BFA\\]"]   { color: #7c5cc8 !important; }
+
+/* Flip dark backgrounds on interactive hover slots */
+.weather-dashboard.light-mode [class*="bg-white\\/10"] { background-color: rgba(13,26,45,0.07) !important; }
+.weather-dashboard.light-mode [class*="bg-white\\/5"]  { background-color: rgba(13,26,45,0.04) !important; }
+.weather-dashboard.light-mode [class*="border-white\\/20"] { border-color: rgba(13,26,45,0.12) !important; }
+.weather-dashboard.light-mode [class*="border-white\\/10"] { border-color: rgba(13,26,45,0.08) !important; }
+.weather-dashboard.light-mode [class*="bg-white\\/80"]  { background-color: rgba(13,26,45,0.55) !important; }
+
+/* Glass panels */
+.weather-dashboard.light-mode .glass-panel {
+  background: rgba(255,255,255,0.70) !important;
+  border-color: rgba(13,26,45,0.07) !important;
+  box-shadow: 0 8px 32px rgba(13,26,45,0.07), inset 0 1px 0 rgba(255,255,255,0.9) !important;
+}
+.weather-dashboard.light-mode .glass-panel.hoverable:hover {
+  background: rgba(255,255,255,0.88) !important;
+  border-color: rgba(91,141,239,0.22) !important;
+  box-shadow: 0 16px 40px rgba(91,141,239,0.13), inset 0 1px 0 rgba(255,255,255,1) !important;
+}
+.weather-dashboard.light-mode .hero-panel::before {
+  background: radial-gradient(circle at 60% 0%, rgba(91,141,239,0.07), transparent 50%) !important;
+}
+
+/* Pills (search bar, buttons) */
+.weather-dashboard.light-mode .glass-pill {
+  background: rgba(13,26,45,0.05) !important;
+  border-color: rgba(13,26,45,0.10) !important;
+}
+.weather-dashboard.light-mode .glass-pill:focus-within,
+.weather-dashboard.light-mode .glass-pill:hover {
+  background: rgba(13,26,45,0.09) !important;
+  border-color: rgba(13,26,45,0.18) !important;
+}
+
+/* Label and input */
+.weather-dashboard.light-mode .label-text { color: rgba(13,26,45,0.40) !important; }
+.weather-dashboard.light-mode input { color: #0d1a2d !important; }
+.weather-dashboard.light-mode input::placeholder { color: rgba(13,26,45,0.30) !important; }
+
+/* Skeleton shimmer — dark shimmer on light bg */
+.weather-dashboard.light-mode .skeleton {
+  background: linear-gradient(90deg, rgba(13,26,45,0.06) 25%, rgba(13,26,45,0.13) 50%, rgba(13,26,45,0.06) 75%) !important;
+  background-size: 400px 100% !important;
+}
+
+/* Tone down weather particle layers on light bg */
+.weather-dashboard.light-mode .abs-fill { opacity: 0.45; }
 `;
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -618,6 +712,7 @@ export default function Dashboard() {
   const [error, setError]       = useState<'not_found' | 'network' | null>(null);
   const [locLoading, setLocLoading] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
+  const [isDark, setIsDark]     = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const fetchWeather = useCallback(async (q: string) => {
@@ -680,9 +775,9 @@ export default function Dashboard() {
   const localDate = loc?.localtime ? new Date(loc.localtime).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
 
   return (
-    <div className="weather-dashboard min-h-[100dvh] w-full text-[#F0F4FF] selection:bg-[#5B8DEF]/30" style={{
-      backgroundColor: PAGE_BG[theme],
-      transition: 'background-color 1.6s ease',
+    <div className={`weather-dashboard min-h-[100dvh] w-full text-[#F0F4FF] selection:bg-[#5B8DEF]/30${!isDark ? ' light-mode' : ''}`} style={{
+      backgroundColor: isDark ? PAGE_BG[theme] : PAGE_BG_LIGHT[theme],
+      transition: 'background-color 0.5s ease',
       position: 'relative',
     }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -690,7 +785,7 @@ export default function Dashboard() {
       {/* ── Fixed weather background layer ── */}
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
         {/* Ambient page glow */}
-        <div style={{ position: 'absolute', inset: 0, background: PAGE_GLOW[theme], transition: 'background 1.6s ease' }} />
+        <div style={{ position: 'absolute', inset: 0, background: isDark ? PAGE_GLOW[theme] : PAGE_GLOW_LIGHT[theme], transition: 'background 0.5s ease' }} />
         {/* Theme-specific animated atmosphere */}
         {theme === 'sunny'       && <SunnyBackground />}
         {theme === 'clear-night' && <NightBackground />}
@@ -703,7 +798,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Navbar ── */}
-      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', background: 'rgba(7,11,20,0.55)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', background: isDark ? 'rgba(7,11,20,0.60)' : 'rgba(232,237,248,0.80)', backdropFilter: 'blur(20px)', borderBottom: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(13,26,45,0.08)', transition: 'background 0.5s ease, border-color 0.5s ease' }}>
         <div className="flex items-center gap-3">
           <div className="grid grid-cols-2 gap-[2px] w-5 h-5 text-[#F0F4FF] opacity-90">
             <div className="bg-current rounded-full w-full h-full" />
@@ -736,8 +831,14 @@ export default function Dashboard() {
             className="w-10 h-10 rounded-full glass-pill flex items-center justify-center text-white/70 hover:text-white group disabled:opacity-40 transition-all">
             {locLoading ? <Loader2 className="w-4 h-4 loader-spin" /> : <LocateFixed className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />}
           </button>
-          <button className="w-10 h-10 rounded-full glass-pill items-center justify-center text-white/70 hover:text-white group hidden sm:flex">
-            <Sun className="w-4 h-4 group-hover:rotate-45 transition-transform duration-500" />
+          <button
+            onClick={() => setIsDark(d => !d)}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-10 h-10 rounded-full glass-pill items-center justify-center text-white/70 hover:text-white group hidden sm:flex transition-all duration-300"
+          >
+            {isDark
+              ? <Sun  className="w-4 h-4 group-hover:rotate-45  transition-transform duration-500" />
+              : <Moon className="w-4 h-4 group-hover:-rotate-12 transition-transform duration-500" />}
           </button>
           <button className="h-10 px-4 rounded-full glass-pill flex items-center gap-2 text-white/90 hover:text-white hover:border-[#5B8DEF]/50 hover:shadow-[0_0_15px_rgba(91,141,239,0.2)] transition-all duration-300">
             <Sparkles className="w-4 h-4 text-[#5B8DEF]" />
@@ -780,7 +881,7 @@ export default function Dashboard() {
 
               {/* Hero */}
               <div className="glass-panel hoverable hero-panel p-8 sm:p-10 flex flex-col justify-between min-h-[420px] stagger-1"
-                style={{ background: HERO_GRADIENT[theme] }}>
+                style={{ background: isDark ? HERO_GRADIENT[theme] : HERO_GRADIENT_LIGHT[theme] }}>
                 {isLoading && !cur ? (
                   <div className="flex flex-col gap-4 h-full justify-between">
                     <div className="flex flex-col gap-3"><Skel className="h-10 w-44" /><Skel className="h-5 w-24" /></div>
