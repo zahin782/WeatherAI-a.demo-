@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, memo } from 'react';
+import WeatherWise from './WeatherWise';
 import {
   Wind, Droplets, Eye, Gauge, Sun, Sunset, MapPin,
   Search, LocateFixed, Moon, Sparkles,
@@ -713,6 +714,7 @@ export default function Dashboard() {
   const [locLoading, setLocLoading] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
   const [isDark, setIsDark]     = useState(true);
+  const [page, setPage]         = useState<'dashboard' | 'weatherwise'>('dashboard');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const fetchWeather = useCallback(async (q: string) => {
@@ -761,6 +763,11 @@ export default function Dashboard() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault(); const q = query.trim(); if (q) fetchWeather(q);
   };
+
+  // ── WeatherWise page ──
+  if (page === 'weatherwise') {
+    return <WeatherWise weather={weather} isDark={isDark} setIsDark={setIsDark} onBack={() => setPage('dashboard')} />;
+  }
 
   const isLoading = loading || locLoading;
   const loc       = weather?.location;
@@ -840,7 +847,10 @@ export default function Dashboard() {
               ? <Sun  className="w-4 h-4 group-hover:rotate-45  transition-transform duration-500" />
               : <Moon className="w-4 h-4 group-hover:-rotate-12 transition-transform duration-500" />}
           </button>
-          <button className="h-10 px-4 rounded-full glass-pill flex items-center gap-2 text-white/90 hover:text-white hover:border-[#5B8DEF]/50 hover:shadow-[0_0_15px_rgba(91,141,239,0.2)] transition-all duration-300">
+          <button
+            onClick={() => setPage('weatherwise')}
+            className="h-10 px-4 rounded-full glass-pill flex items-center gap-2 text-white/90 hover:text-white hover:border-[#5B8DEF]/50 hover:shadow-[0_0_15px_rgba(91,141,239,0.2)] transition-all duration-300"
+          >
             <Sparkles className="w-4 h-4 text-[#5B8DEF]" />
             <span className="text-sm font-medium hidden sm:block">Weather AI</span>
           </button>
