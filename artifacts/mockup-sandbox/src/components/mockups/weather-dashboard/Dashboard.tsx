@@ -788,7 +788,6 @@ export default function Dashboard() {
       position: 'relative',
     }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-
       {/* ── Fixed weather background layer ── */}
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
         {/* Ambient page glow */}
@@ -803,7 +802,6 @@ export default function Dashboard() {
         {/* Lightning flash overlay */}
         {theme === 'thunder' && flashKey > 0 && <LightningFlash flashKey={flashKey} />}
       </div>
-
       {/* ── Navbar ── */}
       <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', background: isDark ? 'rgba(7,11,20,0.60)' : 'rgba(232,237,248,0.80)', backdropFilter: 'blur(20px)', borderBottom: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(13,26,45,0.08)', transition: 'background 0.5s ease, border-color 0.5s ease' }}>
         <div className="flex items-center gap-3">
@@ -824,7 +822,7 @@ export default function Dashboard() {
             <input
               ref={inputRef} type="text" value={query}
               onChange={e => setQuery(e.target.value)} placeholder="Search city..."
-              className="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 w-full font-medium"
+              className="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 w-full font-medium opacity-[0.9]"
             />
             {query && (
               <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="ml-2 text-white/30 hover:text-white/60 transition-colors flex-shrink-0">
@@ -856,7 +854,6 @@ export default function Dashboard() {
           </button>
         </div>
       </nav>
-
       {/* ── Main ── */}
       <main style={{ position: 'relative', zIndex: 10 }} className="pt-24 pb-12 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto flex flex-col gap-6">
 

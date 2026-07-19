@@ -70,5 +70,8 @@
     "vaul": "^1.1.2",
     "vite": "catalog:",
     "zod": "catalog:"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1"
   }
 }

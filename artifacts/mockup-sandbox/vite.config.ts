@@ -31,6 +31,7 @@ export default defineConfig({
   base: basePath,
   define: {
     'import.meta.env.VITE_WEATHERAPI_KEY': JSON.stringify(process.env.WEATHERAPI_KEY ?? ''),
+    'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(process.env.GEMINI_API_KEY ?? ''),
   },
   plugins: [
     mockupPreviewPlugin(),
