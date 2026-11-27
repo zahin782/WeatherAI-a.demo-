@@ -1,0 +1,2 @@
+- [Flask + uv venv setup](flask-venv-setup.md) — pip is blocked in NixOS; use `uv` to create `.venv` and install packages; run with `.venv/bin/python app.py`.
+- [Gemini SDK migration](gemini-sdk.md) — `google-generativeai` is deprecated; use `google-genai` (`from google import genai; genai.Client`).

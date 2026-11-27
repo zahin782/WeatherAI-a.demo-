@@ -1,0 +1,209 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+* { box-sizing: border-box; }
+
+.weatherwise {
+  font-family: 'Outfit', sans-serif;
+  --accent: #5B8DEF;
+  --accent2: #A78BFA;
+}
+
+.ww-glass {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.04);
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+
+.ww-pill {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 9999px;
+  backdrop-filter: blur(12px);
+  transition: all 250ms ease;
+}
+.ww-pill:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.15); }
+
+.ww-label {
+  font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase;
+  color: rgba(240,244,255,0.40); font-weight: 600;
+}
+.ww-logo { font-family: 'Space Mono', monospace; letter-spacing: -0.04em; }
+
+/* AI orb */
+.ai-orb { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.ai-orb-inner {
+  background: linear-gradient(135deg, #3A6BE0 0%, #7C4DF0 100%);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 20px rgba(91,141,239,0.5), 0 0 50px rgba(91,141,239,0.22);
+  animation: ww-orb-glow 3s ease-in-out infinite;
+  will-change: box-shadow;
+  position: relative; z-index: 1;
+}
+.ai-orb-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(91,141,239,0.22);
+  animation: ww-ring-pulse 3s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.ai-orb-ring-2 { animation-delay: 1s;   border-color: rgba(167,139,250,0.16); }
+.ai-orb-ring-3 { animation-delay: 2s;   border-color: rgba(91,141,239,0.10); }
+
+/* Bubbles */
+.ww-msg { animation: ww-msg-in 0.32s cubic-bezier(0.2,0.8,0.2,1) forwards; opacity: 0; will-change: transform,opacity; }
+.ww-bubble-ai {
+  background: rgba(255,255,255,0.045);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-bottom-left-radius: 6px !important;
+  backdrop-filter: blur(24px);
+}
+.ww-bubble-user {
+  background: rgba(91,141,239,0.15);
+  border: 1px solid rgba(91,141,239,0.28);
+  border-bottom-right-radius: 6px !important;
+}
+
+/* Typing dots */
+.ww-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(240,244,255,0.45);
+  animation: ww-dot-bounce 1.3s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.ww-dot:nth-child(2) { animation-delay: 0.22s; }
+.ww-dot:nth-child(3) { animation-delay: 0.44s; }
+
+/* Prompt chips */
+.ww-chip {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 9999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 0.81rem;
+  font-family: 'Outfit', sans-serif;
+  color: rgba(240,244,255,0.70);
+  transition: all 220ms ease;
+  white-space: nowrap;
+  display: flex; align-items: center; gap: 7px;
+  backdrop-filter: blur(12px);
+}
+.ww-chip:hover {
+  background: rgba(91,141,239,0.14);
+  border-color: rgba(91,141,239,0.35);
+  color: #F0F4FF;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(91,141,239,0.15);
+}
+
+/* Input */
+.ww-textarea {
+  background: transparent; border: none; outline: none; resize: none;
+  font-family: 'Outfit', sans-serif; font-size: 0.94rem; line-height: 1.55;
+  color: #F0F4FF; width: 100%; min-height: 24px; max-height: 140px;
+}
+.ww-textarea::placeholder { color: rgba(240,244,255,0.28); }
+
+/* Scrollbar */
+.ww-scroll::-webkit-scrollbar { display: none; }
+.ww-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Streaming cursor */
+.ww-cursor {
+  display: inline-block; width: 2px; height: 0.95em;
+  background: currentColor; margin-left: 2px;
+  vertical-align: text-bottom; border-radius: 1px;
+  animation: ww-cursor-blink 0.95s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Forecast rows */
+.ww-frow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.ww-frow:last-child { border-bottom: none; }
+
+/* Sidebar shimmer */
+.ww-skel {
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 400px 100%;
+  animation: ww-shimmer 1.5s infinite;
+  display: block;
+}
+
+/* Keyframes */
+@keyframes ww-orb-glow {
+  0%,100% { box-shadow: 0 0 20px rgba(91,141,239,0.5), 0 0 50px rgba(91,141,239,0.22); }
+  50%      { box-shadow: 0 0 32px rgba(91,141,239,0.72), 0 0 80px rgba(91,141,239,0.32), 0 0 120px rgba(167,139,250,0.16); }
+}
+@keyframes ww-ring-pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50%     { transform: scale(1.14); opacity: 0.35; }
+}
+@keyframes ww-dot-bounce {
+  0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+  30%          { transform: translateY(-7px); opacity: 1; }
+}
+@keyframes ww-msg-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ww-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+@keyframes ww-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ww-dot-pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50%     { transform: scale(1.6); opacity: 0.5; }
+}
+@keyframes ww-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* ── Light mode ── */
+.weatherwise.light-mode { color: #0d1a2d; }
+.weatherwise.light-mode .ww-glass {
+  background: rgba(255,255,255,0.72) !important;
+  border-color: rgba(13,26,45,0.07) !important;
+  box-shadow: 0 8px 32px rgba(13,26,45,0.07), inset 0 1px 0 rgba(255,255,255,0.95) !important;
+}
+.weatherwise.light-mode .ww-pill {
+  background: rgba(13,26,45,0.05) !important;
+  border-color: rgba(13,26,45,0.10) !important;
+}
+.weatherwise.light-mode .ww-pill:hover {
+  background: rgba(13,26,45,0.09) !important;
+  border-color: rgba(13,26,45,0.17) !important;
+}
+.weatherwise.light-mode .ww-bubble-ai {
+  background: rgba(255,255,255,0.76) !important;
+  border-color: rgba(13,26,45,0.08) !important;
+}
+.weatherwise.light-mode .ww-bubble-user {
+  background: rgba(91,141,239,0.14) !important;
+  border-color: rgba(91,141,239,0.28) !important;
+}
+.weatherwise.light-mode .ww-chip {
+  background: rgba(13,26,45,0.05) !important;
+  border-color: rgba(13,26,45,0.10) !important;
+  color: rgba(13,26,45,0.65) !important;
+}
+.weatherwise.light-mode .ww-chip:hover {
+  background: rgba(91,141,239,0.12) !important;
+  border-color: rgba(91,141,239,0.30) !important;
+  color: #0d1a2d !important;
+}
+.weatherwise.light-mode .ww-textarea { color: #0d1a2d; }
+.weatherwise.light-mode .ww-textarea::placeholder { color: rgba(13,26,45,0.28); }
+.weatherwise.light-mode .ww-label { color: rgba(13,26,45,0.40) !important; }
+.weatherwise.light-mode .ww-dot { background: rgba(13,26,45,0.32); }
+.weatherwise.light-mode .ww-frow { border-bottom-color: rgba(13,26,45,0.06); }
+.weatherwise.light-mode .ww-skel {
+  background: linear-gradient(90deg, rgba(13,26,45,0.06) 25%, rgba(13,26,45,0.13) 50%, rgba(13,26,45,0.06) 75%) !important;
+  background-size: 400px 100% !important;
+}

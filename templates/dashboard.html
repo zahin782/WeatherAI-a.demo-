@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather.AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body style="margin:0;padding:0;overflow-x:hidden">
+
+  <div id="app" class="weather-dashboard min-h-[100dvh] w-full text-[#F0F4FF] selection:bg-[#5B8DEF]/30"
+    style="transition:background-color 0.5s ease;position:relative">
+
+    <!-- Fixed weather background layer -->
+    <div style="position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden">
+      <div id="bg-glow" style="position:absolute;inset:0;transition:background 0.5s ease"></div>
+      <div id="bg-particles" class="abs-fill"></div>
+    </div>
+
+    <!-- Lightning flash overlay -->
+    <div id="lightning-flash"
+      style="display:none;position:fixed;inset:0;pointer-events:none;z-index:2;background:rgba(200,220,255,0.18);animation:lightning-flash 0.55s ease-out forwards"></div>
+
+    <!-- Navbar -->
+    <nav id="navbar"
+      style="position:fixed;top:0;left:0;right:0;z-index:50;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:background 0.5s ease,border-color 0.5s ease">
+
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div class="grid grid-cols-2 gap-[2px] w-5 h-5 text-[#F0F4FF] opacity-90">
+          <div class="bg-current rounded-full w-full h-full"></div>
+          <div class="bg-current rounded-full w-full h-full opacity-40"></div>
+          <div class="bg-current rounded-full w-full h-full"></div>
+        </div>
+        <span class="logo-text text-lg font-bold tracking-tight text-white hidden sm:block">
+          Weather<span class="text-[#5B8DEF] font-normal">.AI</span>
+        </span>
+      </div>
+
+      <!-- Search form -->
+      <form id="search-form" class="flex-1 max-w-md mx-4">
+        <div class="glass-pill flex items-center h-10 px-4 w-full">
+          <span id="search-icon-wrap" class="mr-3 flex-shrink-0 text-white/40 flex items-center">
+            <i data-lucide="search" style="width:16px;height:16px"></i>
+          </span>
+          <input id="search-input" type="text" placeholder="Search city..."
+            class="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 w-full font-medium"
+            autocomplete="off">
+          <button id="clear-btn" type="button" style="display:none"
+            class="ml-2 text-white/30 hover:text-white/60 transition-colors flex-shrink-0 flex items-center">
+            <i data-lucide="x" style="width:14px;height:14px"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- Right controls -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <button id="locate-btn" title="Use current location"
+          class="w-10 h-10 rounded-full glass-pill flex items-center justify-center text-white/70 hover:text-white transition-all">
+          <i data-lucide="locate-fixed" style="width:16px;height:16px"></i>
+        </button>
+        <button id="theme-btn" title="Toggle dark/light mode"
+          class="w-10 h-10 rounded-full glass-pill items-center justify-center text-white/70 hover:text-white hidden sm:flex transition-all duration-300">
+          <i data-lucide="sun" id="theme-icon" style="width:16px;height:16px"></i>
+        </button>
+        <button id="ai-btn"
+          class="h-10 px-4 rounded-full glass-pill flex items-center gap-2 text-white/90 hover:text-white transition-all duration-300 cursor-pointer">
+          <i data-lucide="sparkles" style="width:16px;height:16px;color:#5B8DEF"></i>
+          <span class="text-sm font-medium hidden sm:block">Weather AI</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main -->
+    <main style="position:relative;z-index:10"
+      class="pt-24 pb-12 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto flex flex-col gap-6">
+
+      <!-- Full-page initial loader -->
+      <div id="initial-loader"
+        class="fixed inset-0 flex flex-col items-center justify-center gap-4 pointer-events-none"
+        style="padding-top:64px">
+        <i data-lucide="loader-2" style="width:40px;height:40px;color:#5B8DEF" class="loader-spin"></i>
+        <p id="loader-text" class="text-white/40 text-sm tracking-wide">Detecting your location…</p>
+      </div>
+
+      <!-- Dynamic content (errors / dashboard grid) -->
+      <div id="content"></div>
+    </main>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+* Running on http://127.0.0.1:5000
+* Running on http://172.24.0.2:5000
+Press CTRL+C to quit
+27.0.0.1 - [23/Jul/2026 15:46:40] "GET / HTTP/1.1" 200
+27.0.0.1 -[23/Jul/2026 15:46:40] "GET /weatherwise HTTP/1.1" 200
+27.0.0.1 -
+[23/Jul/2026 15:46:41] "GET /api/weather?q=New+York HTTP/1.1" 200
+[23/Jul/2026 15:46:41] "GET /static/css/dashboard.css HTTP/1.1" 200 -
+27.0.0.1
+27.0.0.1 -27.0.0.1 - [23/Jul/2026 15:46:41] "GET /static/css/weatherwise.css HTTP/1.1" 200
+[23/Jul/2026 15:46:41] "GET /static/js/dashboard.js HTTP/1.1" 200
+27.0.0.1 -[23/Jul/2026 15:46:41] "GET /static/js/weatherwise.js HTTP/1.1" 200 -
+27.0.0.1 -
+27.0.0.1 -
+27.0.0.1
+27.0.0.1 -
+[23/Jul/2026 15:47:57] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404
+[23/Jul/2026 15:47:58] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+[23/Jul/2026 15:49:26] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404
+[23/Jul/2026 15:49:27] "
+GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+27.0.0.1 -[23/Jul/2026 15:49:57] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+27.0.0.1 -[23/Jul/2026 15:49:58] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+27.0.0.1
+27.0.0.1 -
+27.0.0.1 -
+27.0.0.1 -
+27.0.0.1
+GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+[23/Jul/2026 15:50:14] " [23/Jul/2026 15:50:15] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+[23/Jul/2026 15:50:23] " [23/Jul/2026 15:50:24] "GET /_mockup/previ _mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+[23/Jul/2026 15:50:39] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+[23/Jul/2026 15:50:40] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+27.0.0.1 -27.0.0.1 -[23/Jul/2026 15:50:45] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404 -
+27.0.0.1-
+[23/Jul/2026 15:50:46] "GET /_mockup/preview/weather-dashboard/Dashboard HTTP/1.1" 404
