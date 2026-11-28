@@ -1,44 +1,74 @@
-import { setOptions, importLibrary } from '/vendor/googlemaps-loader.js';
+import * as L from '/vendor/leaflet/leaflet-src.esm.js';
 
 const DEFAULT_COORDS = { lat: 23.8103, lng: 90.4125 }; // Dhaka, Bangladesh
-const ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
 const RADAR_MAX_ZOOM = 10;
 
-let map = null;
-let stationMarker = null;
-let stationBadgeEl = null;
-let MapCtor = null;
-let ImageMapTypeCtor = null;
-let SizeCtor = null;
-let AdvancedMarkerCtor = null;
-let ColorSchemeEnum = null;
+const BASE_LAYER_CONFIGS = {
+  roadmap: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: {
+      maxZoom: 19,
+      maxNativeZoom: 19,
+      crossOrigin: true,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+    },
+  },
+  hybrid: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    options: {
+      maxZoom: 19,
+      maxNativeZoom: 18,
+      crossOrigin: true,
+      attribution:
+        'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    },
+  },
+  terrain: {
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    options: {
+      subdomains: 'abc',
+      maxZoom: 19,
+      maxNativeZoom: 17,
+      crossOrigin: true,
+      attribution:
+        'Map data: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors, <a href="https://viewfinderpanoramas.org" target="_blank" rel="noopener noreferrer">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC-BY-SA</a>)',
+    },
+  },
+};
 
-let initPromise = null;
+let map = null;
+let baseLayers = {};
+let activeBaseType = 'roadmap';
+let activeBaseLayer = null;
+let stationMarker = null;
+let resizeObserver = null;
+let themeObserver = null;
+let fullscreenBtn = null;
+let controlsBound = false;
+
 let currentLocation = null;
 let currentWeather = null;
+let currentTheme = 'dark';
 let pickLocationHandler = null;
 
-// Radar state
+// Radar state (RainViewer)
 let radarHost = '';
 let radarFrames = [];
 let radarIndex = 0;
 let radarEnabled = true;
 let radarPlaying = false;
 let radarTimer = null;
-let radarLayer = null;
+let activeRadarLayer = null;
+const radarLayerCache = new Map();
 
 function $(id) {
   return document.getElementById(id);
 }
 
-function showQuotaBanner() {
-  const banner = $('gmp-quota-banner');
-  if (banner) {
-    banner.hidden = false;
-  }
+function getDocumentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 }
-
-window.addEventListener('gmp-quota-exceeded', showQuotaBanner);
 
 function setMapStatus(message, isVisible = true) {
   const statusEl = $('map-status-overlay');
@@ -64,6 +94,13 @@ function formatCoords(lat, lng) {
   return `${Math.abs(lat).toFixed(2)}°${latHem}, ${Math.abs(lng).toFixed(2)}°${lngHem}`;
 }
 
+function applyMapThemeAttributes() {
+  const canvas = $('weather-map-canvas');
+  if (!canvas) return;
+  canvas.dataset.mapTheme = currentTheme;
+  canvas.dataset.baseType = activeBaseType;
+}
+
 function buildStationBadge(weather) {
   const el = document.createElement('div');
   el.className = 'map-station-pin';
@@ -85,58 +122,90 @@ function buildStationBadge(weather) {
 }
 
 function updateStationMarker(lat, lng, weather) {
-  if (!map || !AdvancedMarkerCtor) return;
-  const position = { lat, lng };
+  if (!map) return;
 
   const badge = buildStationBadge(weather);
+  const icon = L.divIcon({
+    className: 'map-station-div-icon',
+    html: badge,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
 
   if (!stationMarker) {
-    stationMarker = new AdvancedMarkerCtor({
-      map,
-      position,
+    stationMarker = L.marker([lat, lng], {
+      icon,
       title: weather?.location?.name || 'Weather station',
-    });
-    stationMarker.append(badge);
-    stationBadgeEl = badge;
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 500,
+    }).addTo(map);
     return;
   }
 
-  stationMarker.position = position;
-  stationMarker.title = weather?.location?.name || 'Weather station';
-  if (stationBadgeEl && stationBadgeEl.parentNode === stationMarker) {
-    stationMarker.removeChild(stationBadgeEl);
-  }
-  stationMarker.append(badge);
-  stationBadgeEl = badge;
+  stationMarker.setLatLng([lat, lng]);
+  stationMarker.setIcon(icon);
+  stationMarker.options.title = weather?.location?.name || 'Weather station';
 }
 
-function buildRadarImageMapType(frame) {
-  if (!ImageMapTypeCtor || !SizeCtor || !radarHost || !frame?.path) return null;
+function setBaseMapType(mapType) {
+  if (!map || !BASE_LAYER_CONFIGS[mapType]) return;
 
-  return new ImageMapTypeCtor({
-    name: 'Precipitation Radar',
-    tileSize: new SizeCtor(256, 256),
+  const nextLayer = baseLayers[mapType];
+  if (!nextLayer) return;
+
+  if (activeBaseLayer && activeBaseLayer !== nextLayer && map.hasLayer(activeBaseLayer)) {
+    map.removeLayer(activeBaseLayer);
+  }
+
+  if (!map.hasLayer(nextLayer)) {
+    nextLayer.addTo(map);
+  }
+
+  activeBaseLayer = nextLayer;
+  activeBaseType = mapType;
+  applyMapThemeAttributes();
+}
+
+function getOrCreateRadarLayer(frame) {
+  if (!radarHost || !frame?.path) return null;
+
+  const cached = radarLayerCache.get(frame.path);
+  if (cached) return cached;
+
+  const tileUrl = `${radarHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
+  const layer = L.tileLayer(tileUrl, {
+    pane: 'radarPane',
+    tileSize: 256,
     opacity: 0.65,
-    maxZoom: RADAR_MAX_ZOOM,
-    getTileUrl(coord, zoom) {
-      if (zoom < 1 || zoom > RADAR_MAX_ZOOM) return '';
-      const scale = 1 << zoom;
-      if (coord.y < 0 || coord.y >= scale) return '';
-      const wrappedX = ((coord.x % scale) + scale) % scale;
-      return `${radarHost}${frame.path}/256/${zoom}/${wrappedX}/${coord.y}/2/1_1.png`;
-    },
+    minZoom: 1,
+    maxNativeZoom: RADAR_MAX_ZOOM,
+    maxZoom: 19,
+    zIndex: 200,
+    crossOrigin: true,
+    attribution:
+      'Radar &copy; <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>',
   });
+
+  radarLayerCache.set(frame.path, layer);
+  return layer;
+}
+
+function clearRadarLayer() {
+  if (map && activeRadarLayer && map.hasLayer(activeRadarLayer)) {
+    map.removeLayer(activeRadarLayer);
+  }
+  activeRadarLayer = null;
 }
 
 function applyRadarFrame() {
   if (!map) return;
 
-  map.overlayMapTypes.clear();
-
   const timeEl = $('radar-time');
   const sliderEl = $('radar-slider');
 
   if (!radarEnabled || !radarFrames.length) {
+    clearRadarLayer();
     if (timeEl) {
       timeEl.textContent = radarEnabled ? 'Radar unavailable' : 'Radar off';
     }
@@ -146,10 +215,18 @@ function applyRadarFrame() {
   const clampedIndex = Math.max(0, Math.min(radarFrames.length - 1, radarIndex));
   radarIndex = clampedIndex;
   const frame = radarFrames[clampedIndex];
+  const nextLayer = getOrCreateRadarLayer(frame);
 
-  radarLayer = buildRadarImageMapType(frame);
-  if (radarLayer) {
-    map.overlayMapTypes.push(radarLayer);
+  if (nextLayer && nextLayer !== activeRadarLayer) {
+    const previousLayer = activeRadarLayer;
+    nextLayer.addTo(map);
+    if (previousLayer && map.hasLayer(previousLayer)) {
+      map.removeLayer(previousLayer);
+    }
+    activeRadarLayer = nextLayer;
+  } else if (nextLayer && !map.hasLayer(nextLayer)) {
+    nextLayer.addTo(map);
+    activeRadarLayer = nextLayer;
   }
 
   if (timeEl) {
@@ -226,6 +303,7 @@ async function loadRadarFrames() {
     radarHost = data.host || 'https://tilecache.rainviewer.com';
     radarFrames = data.frames;
     radarIndex = radarFrames.length - 1;
+    radarLayerCache.clear();
 
     const sliderEl = $('radar-slider');
     if (sliderEl) {
@@ -239,11 +317,125 @@ async function loadRadarFrames() {
 
     applyRadarFrame();
   } catch {
-    // Radar overlay is optional; keep base Google Map working cleanly
+    // Radar overlay is optional; keep base map working cleanly
   }
 }
 
+function getMapStage() {
+  return $('weather-map-canvas')?.closest('.map-stage') || null;
+}
+
+function isStageFullscreen() {
+  const stage = getMapStage();
+  if (!stage) return false;
+  return (
+    document.fullscreenElement === stage ||
+    stage.classList.contains('is-pseudo-fullscreen')
+  );
+}
+
+function updateFullscreenButtonState() {
+  if (!fullscreenBtn) return;
+  const active = isStageFullscreen();
+  fullscreenBtn.setAttribute('aria-pressed', String(active));
+  fullscreenBtn.setAttribute(
+    'aria-label',
+    active ? 'Exit fullscreen map' : 'Enter fullscreen map'
+  );
+  fullscreenBtn.title = active ? 'Exit fullscreen' : 'Fullscreen';
+  fullscreenBtn.innerHTML = active
+    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+}
+
+async function toggleFullscreen() {
+  const stage = getMapStage();
+  if (!stage) return;
+
+  if (document.fullscreenElement === stage) {
+    try {
+      await document.exitFullscreen();
+    } catch {
+      stage.classList.remove('is-pseudo-fullscreen');
+    }
+  } else if (stage.classList.contains('is-pseudo-fullscreen')) {
+    stage.classList.remove('is-pseudo-fullscreen');
+    document.body.classList.remove('map-pseudo-fullscreen-open');
+  } else if (typeof stage.requestFullscreen === 'function') {
+    try {
+      await stage.requestFullscreen();
+    } catch {
+      // Fallback for restricted iframe contexts where native Fullscreen API is blocked
+      stage.classList.add('is-pseudo-fullscreen');
+      document.body.classList.add('map-pseudo-fullscreen-open');
+    }
+  } else {
+    stage.classList.add('is-pseudo-fullscreen');
+    document.body.classList.add('map-pseudo-fullscreen-open');
+  }
+
+  updateFullscreenButtonState();
+  requestAnimationFrame(() => {
+    if (map) map.invalidateSize();
+  });
+}
+
+function addFullscreenControl(leafletMap) {
+  const FullscreenControl = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd() {
+      const container = L.DomUtil.create(
+        'div',
+        'leaflet-bar leaflet-control map-fullscreen-control'
+      );
+      const btn = L.DomUtil.create('button', 'map-fullscreen-btn', container);
+      btn.type = 'button';
+      fullscreenBtn = btn;
+      updateFullscreenButtonState();
+
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.on(btn, 'click', (e) => {
+        L.DomEvent.preventDefault(e);
+        void toggleFullscreen();
+      });
+
+      return container;
+    },
+  });
+
+  new FullscreenControl().addTo(leafletMap);
+
+  document.addEventListener('fullscreenchange', () => {
+    const stage = getMapStage();
+    if (stage && document.fullscreenElement !== stage) {
+      stage.classList.remove('is-pseudo-fullscreen');
+      document.body.classList.remove('map-pseudo-fullscreen-open');
+    }
+    updateFullscreenButtonState();
+    requestAnimationFrame(() => {
+      if (map) map.invalidateSize();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const stage = getMapStage();
+      if (stage?.classList.contains('is-pseudo-fullscreen')) {
+        stage.classList.remove('is-pseudo-fullscreen');
+        document.body.classList.remove('map-pseudo-fullscreen-open');
+        updateFullscreenButtonState();
+        requestAnimationFrame(() => {
+          if (map) map.invalidateSize();
+        });
+      }
+    }
+  });
+}
+
 function bindMapControls() {
+  if (controlsBound) return;
+  controlsBound = true;
+
   const radarToggle = $('map-radar-toggle');
   if (radarToggle) {
     radarToggle.addEventListener('click', () => {
@@ -274,10 +466,10 @@ function bindMapControls() {
   if (recenterBtn) {
     recenterBtn.addEventListener('click', () => {
       if (map && currentLocation) {
-        map.panTo(currentLocation);
-        if ((map.getZoom() || 0) < 6) {
-          map.setZoom(7);
-        }
+        const targetZoom = Math.max(map.getZoom() || 0, 7);
+        map.setView([currentLocation.lat, currentLocation.lng], targetZoom, {
+          animate: true,
+        });
       }
     });
   }
@@ -285,8 +477,8 @@ function bindMapControls() {
   document.querySelectorAll('[data-map-type]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mapType = btn.getAttribute('data-map-type');
-      if (!map || !mapType) return;
-      map.setMapTypeId(mapType);
+      if (!map || !mapType || !BASE_LAYER_CONFIGS[mapType]) return;
+      setBaseMapType(mapType);
       document.querySelectorAll('[data-map-type]').forEach((other) => {
         const active = other === btn;
         other.classList.toggle('is-active', active);
@@ -296,104 +488,103 @@ function bindMapControls() {
   });
 }
 
-async function ensureMapInitialized(initialCoords, initialTheme) {
+function observeDocumentTheme() {
+  if (themeObserver) return;
+  themeObserver = new MutationObserver(() => {
+    const nextTheme = getDocumentTheme();
+    if (nextTheme !== currentTheme) {
+      currentTheme = nextTheme;
+      applyMapThemeAttributes();
+    }
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+}
+
+function ensureMapInitialized(initialCoords, initialTheme) {
   if (map) return true;
-  if (initPromise) return initPromise;
 
-  initPromise = (async () => {
-    const canvas = $('weather-map-canvas');
-    if (!canvas) return false;
+  const canvas = $('weather-map-canvas');
+  if (!canvas) return false;
 
-    setMapStatus('Loading Google Maps…', true);
+  currentTheme = initialTheme || getDocumentTheme();
 
-    let config;
-    try {
-      const res = await fetch('/api/config/maps');
-      if (res.status === 429) {
-        showQuotaBanner();
-        setMapStatus('Google Maps quota reached.', true);
-        return false;
-      }
-      if (!res.ok) {
-        setMapStatus('Unable to load map configuration.', true);
-        return false;
-      }
-      config = await res.json();
-    } catch {
-      setMapStatus('Unable to reach server for map configuration.', true);
-      return false;
+  try {
+    map = L.map(canvas, {
+      center: [
+        initialCoords?.lat ?? DEFAULT_COORDS.lat,
+        initialCoords?.lng ?? DEFAULT_COORDS.lng,
+      ],
+      zoom: 7,
+      minZoom: 2,
+      maxZoom: 19,
+      zoomControl: false,
+      worldCopyJump: true,
+      attributionControl: true,
+    });
+
+    // Dedicated pane keeps RainViewer radar independent of base map & dark-mode tile filters
+    const radarPane = map.createPane('radarPane');
+    radarPane.style.zIndex = '450';
+    radarPane.style.pointerEvents = 'none';
+
+    // Build all three attributed base layers
+    baseLayers = {
+      roadmap: L.tileLayer(
+        BASE_LAYER_CONFIGS.roadmap.url,
+        BASE_LAYER_CONFIGS.roadmap.options
+      ),
+      hybrid: L.tileLayer(
+        BASE_LAYER_CONFIGS.hybrid.url,
+        BASE_LAYER_CONFIGS.hybrid.options
+      ),
+      terrain: L.tileLayer(
+        BASE_LAYER_CONFIGS.terrain.url,
+        BASE_LAYER_CONFIGS.terrain.options
+      ),
+    };
+
+    setBaseMapType(activeBaseType);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    addFullscreenControl(map);
+
+    map.on('click', (event) => {
+      if (!event.latlng || typeof pickLocationHandler !== 'function') return;
+      pickLocationHandler(event.latlng.lat, event.latlng.lng);
+    });
+
+    const stage = getMapStage();
+    if (stage && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (map) map.invalidateSize();
+      });
+      resizeObserver.observe(stage);
     }
 
-    if (!config?.configured || !config.apiKey) {
-      setMapStatus('Set GOOGLE_MAPS_API_KEY in .env to enable the interactive map.', true);
-      return false;
-    }
-
-    try {
-      setOptions({
-        key: config.apiKey,
-        v: 'weekly',
-        language: 'en',
-      });
-
-      const [mapsLib, markerLib, coreLib] = await Promise.all([
-        importLibrary('maps'),
-        importLibrary('marker'),
-        importLibrary('core'),
-      ]);
-
-      MapCtor = mapsLib.Map;
-      ImageMapTypeCtor = mapsLib.ImageMapType;
-      AdvancedMarkerCtor = markerLib.AdvancedMarkerElement;
-      SizeCtor = coreLib.Size;
-      ColorSchemeEnum = coreLib.ColorScheme;
-
-      const colorScheme =
-        initialTheme === 'light' ? ColorSchemeEnum.LIGHT : ColorSchemeEnum.DARK;
-
-      map = new MapCtor(canvas, {
-        center: initialCoords || DEFAULT_COORDS,
-        zoom: 7,
-        mapId: 'DEMO_MAP_ID',
-        colorScheme,
-        mapTypeId: 'roadmap',
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true,
-        zoomControl: true,
-        gestureHandling: 'cooperative',
-        internalUsageAttributionIds: [ATTRIBUTION_ID],
-      });
-
-      map.addListener('click', (event) => {
-        if (!event.latLng || typeof pickLocationHandler !== 'function') return;
-        const lat = event.latLng.lat();
-        const lng = event.latLng.lng();
-        pickLocationHandler(lat, lng);
-      });
-
-      setMapStatus('', false);
-      bindMapControls();
-      updateRadarToggleButton();
-      updateRadarPlayButton();
-      void loadRadarFrames();
-      return true;
-    } catch (err) {
-      const msg = String(err || '');
-      if (msg.includes('Quota') || msg.includes('OVER_QUERY_LIMIT') || msg.includes('429')) {
-        showQuotaBanner();
-      }
-      setMapStatus('Unable to load Google Maps. Check your network or API key.', true);
-      return false;
-    }
-  })();
-
-  return initPromise;
+    observeDocumentTheme();
+    setMapStatus('', false);
+    bindMapControls();
+    updateRadarToggleButton();
+    updateRadarPlayButton();
+    void loadRadarFrames();
+    return true;
+  } catch {
+    setMapStatus('Unable to initialize the interactive weather map.', true);
+    return false;
+  }
 }
 
 async function syncWeather(weather, theme) {
   const section = $('weather-map-section');
   if (!section) return;
+
+  if (theme === 'light' || theme === 'dark') {
+    currentTheme = theme;
+    applyMapThemeAttributes();
+  }
 
   if (!weather?.location) {
     section.hidden = true;
@@ -419,10 +610,15 @@ async function syncWeather(weather, theme) {
     coordsEl.textContent = formatCoords(lat, lng);
   }
 
-  const ready = await ensureMapInitialized(currentLocation, theme);
+  const ready = ensureMapInitialized(currentLocation, currentTheme);
   if (!ready || !map) return;
 
-  map.panTo(currentLocation);
+  requestAnimationFrame(() => {
+    if (!map || !currentLocation) return;
+    map.invalidateSize();
+    map.panTo([currentLocation.lat, currentLocation.lng], { animate: true });
+  });
+
   updateStationMarker(lat, lng, weather);
 }
 

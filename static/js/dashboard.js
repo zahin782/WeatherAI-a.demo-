@@ -772,7 +772,7 @@ function updateClearButton(value) {
   const keycap = document.getElementById('search-keycap');
   const hasValue = Boolean(value);
   if (clearBtn) clearBtn.style.display = hasValue ? 'inline-flex' : 'none';
-  if (keycap) keycap.style.display = hasValue ? 'none' : 'inline-block';
+  if (keycap) keycap.style.display = hasValue ? 'none' : '';
 }
 
 function initListeners() {

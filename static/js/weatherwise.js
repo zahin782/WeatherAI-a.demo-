@@ -8,7 +8,7 @@ const state = {
   weather: null,
   theme: loadSavedTheme(),
   messages: [],
-  history: [], // Gemini conversation history: [{ role, parts: [{ text }] }]
+  history: [], // Conversation history: [{ role: 'user' | 'assistant', content }]
   isTyping: false,
   showPrompts: true,
   mobileSidebar: false,
@@ -361,7 +361,10 @@ async function sendMessage(text) {
       }),
     });
 
-    if (!resp.ok) throw new Error(`Request failed (${resp.status})`);
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => ({}));
+      throw new Error(errBody.error || `Request failed (${resp.status})`);
+    }
 
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
@@ -434,8 +437,8 @@ async function sendMessage(text) {
 
           if (accumulated) {
             state.history.push(
-              { role: 'user', parts: [{ text: userText }] },
-              { role: 'model', parts: [{ text: accumulated }] }
+              { role: 'user', content: userText },
+              { role: 'assistant', content: accumulated }
             );
           }
 

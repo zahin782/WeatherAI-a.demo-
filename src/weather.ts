@@ -1,4 +1,10 @@
-import type { WeatherCondition, WeatherForecastDay, WeatherHour, WeatherPayload } from './types.ts';
+import type {
+  WeatherCondition,
+  WeatherForecastDay,
+  WeatherHour,
+  WeatherPayload,
+  WeatherYesterdaySummary,
+} from './types.ts';
 
 export interface WeatherResult {
   status: number;
@@ -226,14 +232,18 @@ function buildOpenMeteoForecastUrl(lat: number, lon: number): string {
   url.searchParams.set('longitude', String(lon));
   url.searchParams.set(
     'current',
-    'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure'
+    'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover'
   );
-  url.searchParams.set('hourly', 'temperature_2m,weather_code,is_day,visibility,uv_index,precipitation_probability');
+  url.searchParams.set(
+    'hourly',
+    'temperature_2m,weather_code,is_day,visibility,uv_index,precipitation_probability,cloud_cover,wind_speed_10m'
+  );
   url.searchParams.set(
     'daily',
-    'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max'
+    'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max,precipitation_sum'
   );
   url.searchParams.set('timezone', 'auto');
+  url.searchParams.set('past_days', '1');
   url.searchParams.set('forecast_days', '3');
   return url.toString();
 }
@@ -261,47 +271,75 @@ function mapOpenMeteoToPayload(
   pm25: number
 ): WeatherPayload {
   const cur = data.current;
+  const todayDate = cur.time.slice(0, 10);
   const currentHourPrefix = cur.time.slice(0, 13);
   const currentHourIndex = Math.max(
     0,
     data.hourly.time.findIndex((time) => time.slice(0, 13) >= currentHourPrefix)
   );
 
-  const visibilityMeters = data.hourly.visibility?.[currentHourIndex] ?? 10000;
-  const currentUv = data.hourly.uv_index?.[currentHourIndex] ?? data.daily.uv_index_max?.[0] ?? 0;
+  const todayDailyIndex = Math.max(
+    0,
+    data.daily.time.findIndex((d) => d === todayDate)
+  );
 
-  const forecastday: WeatherForecastDay[] = data.daily.time.slice(0, 3).map((dateStr, dayIndex) => {
-    const hours: WeatherHour[] = [];
-
-    for (let i = 0; i < data.hourly.time.length; i++) {
-      const hourTime = data.hourly.time[i];
-      if (!hourTime.startsWith(dateStr)) continue;
-
-      const isDayHour = data.hourly.is_day[i] === 1;
-      hours.push({
-        time: hourTime.replace('T', ' '),
-        temp_c: data.hourly.temperature_2m[i],
-        is_day: isDayHour ? 1 : 0,
-        chance_of_rain: data.hourly.precipitation_probability?.[i] ?? 0,
-        condition: wmoToCondition(data.hourly.weather_code[i], isDayHour),
-      });
-    }
-
-    return {
-      date: dateStr,
-      day: {
-        maxtemp_c: data.daily.temperature_2m_max[dayIndex],
-        mintemp_c: data.daily.temperature_2m_min[dayIndex],
-        daily_chance_of_rain: data.daily.precipitation_probability_max[dayIndex] ?? 0,
-        condition: wmoToCondition(data.daily.weather_code[dayIndex], true),
-      },
-      astro: {
-        sunrise: formatIsoClock(data.daily.sunrise[dayIndex]),
-        sunset: formatIsoClock(data.daily.sunset[dayIndex]),
-      },
-      hour: hours,
+  let yesterday: WeatherYesterdaySummary | undefined;
+  if (todayDailyIndex > 0) {
+    const yIdx = todayDailyIndex - 1;
+    yesterday = {
+      date: data.daily.time[yIdx],
+      maxtemp_c: data.daily.temperature_2m_max[yIdx],
+      mintemp_c: data.daily.temperature_2m_min[yIdx],
+      daily_chance_of_rain: data.daily.precipitation_probability_max[yIdx] ?? 0,
+      precip_mm: data.daily.precipitation_sum?.[yIdx] ?? 0,
+      condition: wmoToCondition(data.daily.weather_code[yIdx], true),
     };
-  });
+  }
+
+  const visibilityMeters = data.hourly.visibility?.[currentHourIndex] ?? 10000;
+  const currentUv =
+    data.hourly.uv_index?.[currentHourIndex] ?? data.daily.uv_index_max?.[todayDailyIndex] ?? 0;
+
+  const forecastday: WeatherForecastDay[] = data.daily.time
+    .slice(todayDailyIndex, todayDailyIndex + 3)
+    .map((dateStr, offset) => {
+      const dayIndex = todayDailyIndex + offset;
+      const hours: WeatherHour[] = [];
+
+      for (let i = 0; i < data.hourly.time.length; i++) {
+        const hourTime = data.hourly.time[i];
+        if (!hourTime.startsWith(dateStr)) continue;
+
+        const isDayHour = data.hourly.is_day[i] === 1;
+        hours.push({
+          time: hourTime.replace('T', ' '),
+          temp_c: data.hourly.temperature_2m[i],
+          is_day: isDayHour ? 1 : 0,
+          chance_of_rain: data.hourly.precipitation_probability?.[i] ?? 0,
+          cloud: data.hourly.cloud_cover?.[i],
+          wind_kph: data.hourly.wind_speed_10m?.[i],
+          uv: data.hourly.uv_index?.[i],
+          condition: wmoToCondition(data.hourly.weather_code[i], isDayHour),
+        });
+      }
+
+      return {
+        date: dateStr,
+        day: {
+          maxtemp_c: data.daily.temperature_2m_max[dayIndex],
+          mintemp_c: data.daily.temperature_2m_min[dayIndex],
+          daily_chance_of_rain: data.daily.precipitation_probability_max[dayIndex] ?? 0,
+          precip_mm: data.daily.precipitation_sum?.[dayIndex] ?? 0,
+          uv_max: data.daily.uv_index_max?.[dayIndex] ?? 0,
+          condition: wmoToCondition(data.daily.weather_code[dayIndex], true),
+        },
+        astro: {
+          sunrise: formatIsoClock(data.daily.sunrise[dayIndex]),
+          sunset: formatIsoClock(data.daily.sunset[dayIndex]),
+        },
+        hour: hours,
+      };
+    });
 
   return {
     location: {
@@ -322,11 +360,13 @@ function mapOpenMeteoToPayload(
       pressure_mb: Math.round(cur.surface_pressure),
       vis_km: Math.max(1, Math.round(visibilityMeters / 1000)),
       uv: currentUv,
+      cloud: typeof cur.cloud_cover === 'number' ? Math.round(cur.cloud_cover) : undefined,
       air_quality: {
         'us-epa-index': pm25ToEpaIndex(pm25),
         pm2_5: pm25,
       },
     },
+    yesterday,
     forecast: { forecastday },
   };
 }
@@ -439,6 +479,7 @@ interface OpenMeteoForecastResponse {
     wind_speed_10m: number;
     wind_direction_10m: number;
     surface_pressure: number;
+    cloud_cover?: number;
   };
   hourly: {
     time: string[];
@@ -448,6 +489,8 @@ interface OpenMeteoForecastResponse {
     visibility: number[];
     uv_index: number[];
     precipitation_probability?: number[];
+    cloud_cover?: number[];
+    wind_speed_10m?: number[];
   };
   daily: {
     time: string[];
@@ -458,5 +501,6 @@ interface OpenMeteoForecastResponse {
     sunset: string[];
     precipitation_probability_max: number[];
     uv_index_max: number[];
+    precipitation_sum?: number[];
   };
 }

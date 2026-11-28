@@ -1,12 +1,16 @@
 import 'dotenv/config';
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { Request, Response } from 'express';
 import type { ChatHistoryEntry, WeatherPayload } from './src/types.ts';
 import { getWeatherForQuery, locateByIp } from './src/weather.ts';
-import { streamWeatherChat } from './src/gemini.ts';
+import { analyzeWeather } from './src/recommendation_engine.ts';
+import {
+  ChatServiceError,
+  MAX_MESSAGE_LENGTH,
+  streamWeatherChat,
+} from './src/groq.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,32 +20,12 @@ const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '1mb' }));
 app.use('/static', express.static(path.join(__dirname, 'static')));
-
-// Serve @googlemaps/js-api-loader as a clean browser ES module without requiring a frontend bundler
-let cachedMapsLoaderJs: string | null = null;
-app.get('/vendor/googlemaps-loader.js', (_req: Request, res: Response) => {
-  try {
-    if (!cachedMapsLoaderJs) {
-      const loaderPath = path.join(
-        __dirname,
-        'node_modules',
-        '@googlemaps',
-        'js-api-loader',
-        'dist',
-        'index.js'
-      );
-      cachedMapsLoaderJs = readFileSync(loaderPath, 'utf8').replaceAll(
-        'process.env.NODE_ENV',
-        '"production"'
-      );
-    }
-    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(cachedMapsLoaderJs);
-  } catch {
-    res.status(500).send('// Failed to load @googlemaps/js-api-loader');
-  }
-});
+app.use(
+  '/vendor/leaflet',
+  express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), {
+    maxAge: '1d',
+  })
+);
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
@@ -51,22 +35,6 @@ app.get('/', (_req: Request, res: Response) => {
 
 app.get('/weatherwise', (_req: Request, res: Response) => {
   res.sendFile(path.join(__dirname, 'templates', 'weatherwise.html'));
-});
-
-// ── Google Maps client config ────────────────────────────────────────────────
-
-app.get('/api/config/maps', (_req: Request, res: Response) => {
-  const apiKey = (
-    process.env.GOOGLE_MAPS_API_KEY ||
-    process.env.VITE_GOOGLE_MAPS_API_KEY ||
-    process.env.GOOGLE_MAPS_PLATFORM_API_KEY ||
-    ''
-  ).trim();
-
-  res.json({
-    configured: Boolean(apiKey),
-    apiKey,
-  });
 });
 
 // ── Live weather radar metadata (RainViewer, 5-minute cache) ─────────────────
@@ -164,19 +132,31 @@ app.get('/api/locate', async (req: Request, res: Response) => {
 
 app.post('/api/chat', async (req: Request, res: Response) => {
   const body = (req.body ?? {}) as {
-    message?: string;
-    history?: ChatHistoryEntry[];
+    message?: unknown;
+    history?: unknown;
     weather?: WeatherPayload | null;
   };
 
-  const message = typeof body.message === 'string' ? body.message.trim() : '';
-  const history = Array.isArray(body.history) ? body.history : [];
-  const weather = body.weather ?? null;
+  if (typeof body.message !== 'string') {
+    res.status(400).json({ error: 'Message is required' });
+    return;
+  }
 
+  const message = body.message.trim();
   if (!message) {
     res.status(400).json({ error: 'Message is required' });
     return;
   }
+
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    res.status(400).json({
+      error: `Message is too long. Please keep questions under ${MAX_MESSAGE_LENGTH} characters.`,
+    });
+    return;
+  }
+
+  const history = Array.isArray(body.history) ? (body.history as ChatHistoryEntry[]) : [];
+  let weather = body.weather && typeof body.weather === 'object' ? body.weather : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -184,20 +164,64 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
+  const abortController = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  });
+
   const sendEvent = (payload: Record<string, unknown>) => {
-    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    if (!res.writableEnded) {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    }
   };
 
   try {
-    for await (const chunk of streamWeatherChat({ message, history, weather })) {
+    // Ensure live weather data (including yesterday comparison and cloud cover) is always available
+    if (!weather?.current || !weather?.location || !weather.yesterday) {
+      const locationQuery =
+        typeof weather?.location?.lat === 'number' && typeof weather?.location?.lon === 'number'
+          ? `${weather.location.lat},${weather.location.lon}`
+          : weather?.location?.name
+            ? [weather.location.name, weather.location.country].filter(Boolean).join(', ')
+            : 'Dhaka, Bangladesh';
+
+      const fresh = await getWeatherForQuery(locationQuery).catch(() => null);
+      if (fresh && fresh.status === 200 && fresh.body && typeof fresh.body === 'object') {
+        weather = fresh.body as WeatherPayload;
+      }
+    }
+
+    if (!weather?.current || !weather?.location) {
+      throw new ChatServiceError(
+        'Live weather data could not be retrieved right now. Please try again in a moment.'
+      );
+    }
+
+    // Analyze live weather into structured recommendations before calling Groq
+    const analysis = analyzeWeather(weather);
+
+    for await (const chunk of streamWeatherChat({
+      message,
+      history,
+      weather,
+      analysis,
+      signal: abortController.signal,
+    })) {
       sendEvent({ content: chunk });
     }
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : 'Failed to generate AI response';
-    sendEvent({ error: errorMessage });
+    const safeMessage =
+      err instanceof ChatServiceError
+        ? err.message
+        : 'Unable to generate a response right now. Please try again.';
+    sendEvent({ error: safeMessage });
   } finally {
     sendEvent({ done: true });
-    res.end();
+    if (!res.writableEnded) {
+      res.end();
+    }
   }
 });
 

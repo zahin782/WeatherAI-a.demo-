@@ -10,37 +10,10 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/weather-bg.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/static/css/dashboard.css">
-  <script>
-    window.gm_authFailure = function () {
-      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-    };
-    (function () {
-      const origError = console.error;
-      console.error = function () {
-        origError.apply(console, arguments);
-        const msg = Array.prototype.map.call(arguments, function (a) {
-          return String(a);
-        }).join(' ');
-        if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-        }
-      };
-    })();
-  </script>
 </head>
 <body>
-  <div id="gmp-quota-banner" class="gmp-quota-banner" role="alert" hidden>
-    <span>
-      Google Maps Platform quota reached. If you are the app owner, visit
-      <a
-        href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-        target="_blank"
-        rel="noopener noreferrer"
-      >maps developer site</a>
-      for instructions to update your account.
-    </span>
-  </div>
   <div id="weather-bg" class="weather-bg" aria-hidden="true">
     <div id="bg-glow" class="weather-bg-glow"></div>
     <div id="bg-particles" class="weather-bg-particles"></div>
